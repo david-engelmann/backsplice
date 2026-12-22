@@ -195,6 +195,24 @@ export function App() {
           <button className="btn" onClick={exportMermaid}>
             Export Mermaid
           </button>
+          <a
+            className="btn"
+            href="https://github.com/david-engelmann/backsplice/tree/main/docs"
+            target="_blank"
+            rel="noreferrer"
+            style={{ textDecoration: "none" }}
+          >
+            Docs
+          </a>
+          <a
+            className="btn"
+            href="https://github.com/david-engelmann/backsplice"
+            target="_blank"
+            rel="noreferrer"
+            style={{ textDecoration: "none" }}
+          >
+            GitHub
+          </a>
         </div>
       </header>
 
