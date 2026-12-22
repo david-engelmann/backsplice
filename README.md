@@ -44,10 +44,14 @@ flowchart LR
 
 ![backsplice Provenance DAG Viewer](docs/ui-preview.png)
 
+### Twin-Trace Divergence Bisection (`B=1` vs `B=37`)
+
+![backsplice Twin-Trace Diff Viewer](docs/ui-diff-preview.png)
+
 Interactive React 19 + TypeScript viewer shipped in [`web/`](web/) and published on [GitHub Pages](https://david-engelmann.github.io/backsplice/):
 - Inspects all five `fixtures/native-bug-suite/` DAGs exported directly from the `backsplice` CLI.
 - Displays exact `ExecCoord` (`rr_event`, `rr_ticks`, `tid`, `ip`, `watched_addr`, pre/post hex bytes), decoded CPython `_PyStackRef` `localsplus` slots, and filtered shim counts.
-- Supports twin-trace `B=1` vs `B=37` landmark diff view, runtime filtering, drag/load custom DAG JSON, and Mermaid export.
+- Supports deep-link URLs (`?fixture=bug05_batch_float_divergence&view=diff`), keyboard shortcuts (`1`–`5`), `Copy CLI`, runtime filtering, custom DAG JSON upload, and Mermaid export.
 
 ---
 
@@ -89,6 +93,33 @@ Use the `pytest` plugin on failures:
 
 ---
 
+## CLI & MCP Reference
+
+### CLI Subcommands (`backsplice`)
+
+| Subcommand | Purpose |
+| :--- | :--- |
+| `slice --transcript <file> [--addr <hex>] [--format json\|text\|dot\|mermaid\|arrow]` | Run a stateless backward dataflow slice across Python, Rust, Arrow, C, and C++ |
+| `diff-runs --pass <file> --fail <file> [--format json\|text\|dot\|mermaid\|arrow]` | Align FFI landmarks and pinpoint the earliest root causal write across twin runs |
+| `inspect --transcript <file> [--event <n>] [--format json\|text]` | Unwind stitched DWARF v5 + CPython `3.12..3.14t` frames and `_PyStackRef` slots |
+| `export --input <dag.json> --out <dag.arrow> [--stream]` | Convert a `CausalProvenanceDag` JSON file to `backsplice.causal_dag.v1` Arrow IPC |
+| `mcp` | Launch the stateless stdio JSON-RPC 2.0 MCP server |
+| `audit-suite --dir fixtures/native-bug-suite` | Verify all 5 cross-FFI bug fixtures against ground-truth roots and shim counts |
+| `bench --dir fixtures/native-bug-suite [--iterations N] [--json]` | Measure local slicing, bisection, and Arrow IPC encoding latency |
+| `check-libpython <path>` | Match shared/static CPython `3.12..3.19t` binary paths and free-threaded flags |
+
+### MCP Tools (Stateless Stdio JSON-RPC 2.0)
+
+| Tool | Description |
+| :--- | :--- |
+| `backsplice_slice` | Single-query cross-runtime dynamic backward dataflow slice over recorded transcripts |
+| `backsplice_diff_runs` | Twin-trace causal divergence bisection (`pass_path` vs `fail_path`) |
+| `backsplice_inspect_stack` | Unified DWARF v5 + CPython `3.12..3.14t` frame and `localsplus` inspector |
+| `backsplice_export_arrow` | Export `backsplice.causal_dag.v1` Arrow IPC file or base64 stream |
+| `backsplice_list_fixtures` | Enumerate cross-FFI bug fixtures in `fixtures/native-bug-suite/` |
+
+---
+
 ## Feature & Validation Status
 
 | Capability | Status | Notes |
@@ -110,17 +141,17 @@ Use the `pytest` plugin on failures:
 
 ## Measured Local Benchmarks
 
-Measured directly via `./target/debug/backsplice bench --dir fixtures/native-bug-suite --iterations 200 --json` (each iteration reads JSON transcript from disk, executes full slice or twin-trace bisection, validates `CausalProvenanceDag`, and encodes the `backsplice.causal_dag.v1` Arrow IPC stream).
+Measured directly via `./target/release/backsplice bench --dir fixtures/native-bug-suite --iterations 1000 --json` (each iteration reads the JSON transcript from disk, executes the full backward slice or twin-trace bisection, validates `CausalProvenanceDag`, and encodes the `backsplice.causal_dag.v1` Arrow IPC stream).
 
-**Hardware:** Apple M3 Max (16 CPU cores, 128 GiB RAM), macOS 14.6, **debug profile** (`target/debug`), no NVIDIA GPU.
+**Hardware & Build:** Apple M3 Max (16 CPU cores, 128 GiB RAM), macOS 14.6, **`target/release/backsplice`** (6.1 MB optimized binary, 1,000 iterations per fixture), no NVIDIA GPU.
 
-| Fixture | Mode | Nodes | Watchpoint Passes | Arrow IPC Stream (B) | Mean Latency (ms, debug) |
+| Fixture | Mode | Nodes | Watchpoint Passes | Arrow IPC Stream (B) | Mean Latency (µs, release) |
 | :--- | :--- | ---: | ---: | ---: | ---: |
-| `bug01_silent_nan` | `slice` | 3 | 3 | 2,888 | 14.23 |
-| `bug02_pycapsule_uaf` | `slice` | 3 | 3 | 2,952 | 14.90 |
-| `bug03_gil_atomic_race` | `slice` | 2 | 2 | 2,888 | 11.17 |
-| `bug04_stride_panic` | `slice` | 6 | 6 | 3,080 | 16.22 |
-| `bug05_batch_float_divergence` | `diff` | 3 | 0 | 2,952 | 4.98 |
+| `bug01_silent_nan` | `slice` | 3 | 3 | 2,888 | 289.81 |
+| `bug02_pycapsule_uaf` | `slice` | 3 | 3 | 2,952 | 290.21 |
+| `bug03_gil_atomic_race` | `slice` | 2 | 2 | 2,888 | 251.60 |
+| `bug04_stride_panic` | `slice` | 6 | 6 | 3,080 | 285.19 |
+| `bug05_batch_float_divergence` | `diff` | 3 | 0 | 2,952 | 208.16 |
 
 > GPU/Triton H100/A10 figures and comparative LLM agent token-burn vs. interactive `gdb`/`pdb` studies are **pending Databricks / live x86 Linux `rr` validation** and are intentionally omitted here.
 
