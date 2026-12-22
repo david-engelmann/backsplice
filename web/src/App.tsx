@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import fixturesData from "./data/fixtures.json";
 import { DagCanvas } from "./components/DagCanvas";
 import {
@@ -11,30 +11,106 @@ import {
 
 const FIXTURES = fixturesData as FixtureBundleEntry[];
 
+function getInitialSelection(): {
+  id: string;
+  view: "dag" | "diff";
+  nodeId: number | null;
+} {
+  const params = new URLSearchParams(window.location.search);
+  const reqId = params.get("fixture");
+  const reqView = params.get("view");
+  const match = FIXTURES.find((f) => f.id === reqId) ?? FIXTURES[0];
+  const view: "dag" | "diff" =
+    reqView === "diff" && match?.diff
+      ? "diff"
+      : reqView === "dag"
+        ? "dag"
+        : match?.mode === "diff"
+          ? "diff"
+          : "dag";
+  const root =
+    match?.dag.nodes.find((n) => n.is_divergence_root) ?? match?.dag.nodes[0] ?? null;
+  return {
+    id: match?.id ?? "",
+    view,
+    nodeId: root?.node_id ?? null
+  };
+}
+
+function cliCommandForFixture(entry: FixtureBundleEntry): string {
+  const base = `fixtures/native-bug-suite/${entry.id}`;
+  if (entry.mode === "diff") {
+    return `backsplice diff-runs --pass ${base}/pass.json --fail ${base}/fail.json --format text`;
+  }
+  return `backsplice slice --transcript ${base}/trace.json --format text`;
+}
+
 export function App() {
+  const initial = getInitialSelection();
   const [fixtures, setFixtures] = useState<FixtureBundleEntry[]>(FIXTURES);
-  const [activeId, setActiveId] = useState<string>(FIXTURES[0]?.id ?? "");
-  const [viewMode, setViewMode] = useState<"dag" | "diff">("dag");
+  const [activeId, setActiveId] = useState<string>(initial.id);
+  const [viewMode, setViewMode] = useState<"dag" | "diff">(initial.view);
   const [zoom, setZoom] = useState<number>(1.0);
   const [runtimeFilter, setRuntimeFilter] = useState<string>("all");
+  const [copiedCli, setCopiedCli] = useState<boolean>(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const active = fixtures.find((f) => f.id === activeId) ?? fixtures[0];
   const rootNode =
     active?.dag.nodes.find((n) => n.is_divergence_root) ?? active?.dag.nodes[0] ?? null;
-  const [selectedNodeId, setSelectedNodeId] = useState<number | null>(
-    rootNode?.node_id ?? null
-  );
+  const [selectedNodeId, setSelectedNodeId] = useState<number | null>(initial.nodeId);
 
   const selectedNode =
     active?.dag.nodes.find((n) => n.node_id === selectedNodeId) ?? rootNode;
 
-  function selectFixture(entry: FixtureBundleEntry) {
-    setActiveId(entry.id);
-    const root = entry.dag.nodes.find((n) => n.is_divergence_root) ?? entry.dag.nodes[0];
-    setSelectedNodeId(root?.node_id ?? null);
-    setViewMode(entry.mode === "diff" ? "diff" : "dag");
-    setRuntimeFilter("all");
+  const syncUrl = useCallback((fixtureId: string, view: "dag" | "diff") => {
+    if (fixtureId.startsWith("upload_")) return;
+    const url = new URL(window.location.href);
+    url.searchParams.set("fixture", fixtureId);
+    url.searchParams.set("view", view);
+    window.history.replaceState({}, "", url.toString());
+  }, []);
+
+  const selectFixture = useCallback(
+    (entry: FixtureBundleEntry, overrideView?: "dag" | "diff") => {
+      setActiveId(entry.id);
+      const root = entry.dag.nodes.find((n) => n.is_divergence_root) ?? entry.dag.nodes[0];
+      setSelectedNodeId(root?.node_id ?? null);
+      const nextView: "dag" | "diff" =
+        overrideView ?? (entry.mode === "diff" && entry.diff ? "diff" : "dag");
+      setViewMode(nextView);
+      setRuntimeFilter("all");
+      setCopiedCli(false);
+      syncUrl(entry.id, nextView);
+    },
+    [syncUrl]
+  );
+
+  useEffect(() => {
+    function onKeyDown(ev: KeyboardEvent) {
+      if (
+        ev.metaKey ||
+        ev.ctrlKey ||
+        ev.altKey ||
+        ev.target instanceof HTMLInputElement ||
+        ev.target instanceof HTMLTextAreaElement
+      ) {
+        return;
+      }
+      const idx = Number.parseInt(ev.key, 10) - 1;
+      if (idx >= 0 && idx < 5 && idx < fixtures.length) {
+        selectFixture(fixtures[idx]);
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [fixtures, selectFixture]);
+
+  function switchViewMode(next: "dag" | "diff") {
+    setViewMode(next);
+    if (active) {
+      syncUrl(active.id, next);
+    }
   }
 
   function handleUploadJson(file: File) {
@@ -52,8 +128,16 @@ export function App() {
         dag: parsed
       };
       setFixtures((prev) => [entry, ...prev]);
-      selectFixture(entry);
+      selectFixture(entry, "dag");
     });
+  }
+
+  function copyCliCommand() {
+    if (!active || active.bug_class === "uploaded") return;
+    const cmd = cliCommandForFixture(active);
+    navigator.clipboard?.writeText(cmd).catch(() => {});
+    setCopiedCli(true);
+    window.setTimeout(() => setCopiedCli(false), 1800);
   }
 
   function exportMermaid() {
@@ -117,11 +201,12 @@ export function App() {
       <div className="workspace">
         <aside className="sidebar">
           <h2>Native Bug Suite (5)</h2>
-          {fixtures.map((f) => (
+          {fixtures.map((f, idx) => (
             <button
               key={f.id}
               className={`fixture-card ${f.id === active?.id ? "active" : ""}`}
               onClick={() => selectFixture(f)}
+              title={idx < 5 ? `Press ${idx + 1} to select` : f.title}
             >
               <div className="fixture-title">{f.title}</div>
               <div className="fixture-sub">
@@ -132,7 +217,8 @@ export function App() {
           ))}
           <div className="section-card" style={{ marginTop: 14, fontSize: 12, color: "var(--muted)" }}>
             Recorded transcript fixtures generated from real CPython 3.14 / 3.14t layouts.
-            Live hardware <code>rr</code> replay requires Linux x86 PMU.
+            Press <code>1</code>–<code>5</code> to switch fixtures. Live hardware <code>rr</code>{" "}
+            replay requires Linux x86 PMU.
           </div>
         </aside>
 
@@ -141,14 +227,14 @@ export function App() {
             <div className="btn-group">
               <button
                 className={`btn ${viewMode === "dag" ? "active" : ""}`}
-                onClick={() => setViewMode("dag")}
+                onClick={() => switchViewMode("dag")}
               >
                 Provenance DAG
               </button>
               {active?.diff && (
                 <button
                   className={`btn ${viewMode === "diff" ? "active" : ""}`}
-                  onClick={() => setViewMode("diff")}
+                  onClick={() => switchViewMode("diff")}
                 >
                   Twin-Trace Diff ({active.diff.pass_label} vs {active.diff.fail_label})
                 </button>
@@ -171,6 +257,11 @@ export function App() {
               ))}
             </div>
             <div className="btn-group">
+              {active && active.bug_class !== "uploaded" && (
+                <button className="btn" onClick={copyCliCommand} title={cliCommandForFixture(active)}>
+                  {copiedCli ? "Copied CLI" : "Copy CLI"}
+                </button>
+              )}
               <button className="btn" onClick={() => setZoom((z) => Math.max(0.6, z - 0.15))}>
                 -
               </button>
