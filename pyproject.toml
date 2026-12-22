@@ -1,0 +1,53 @@
+[build-system]
+requires = ["maturin>=1.8,<2.0"]
+build-backend = "maturin"
+
+[project]
+name = "backsplice"
+version = "0.1.0"
+description = "Stateless cross-runtime dynamic backward dataflow slicer and twin-trace divergence debugger"
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.12"
+authors = [{ name = "David Engelmann" }]
+keywords = ["debugging", "reverse-debugging", "rr", "dwarf", "cpython", "pyo3", "arrow", "mcp"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Rust",
+    "Topic :: Software Development :: Debuggers",
+]
+dependencies = []
+
+[project.optional-dependencies]
+arrow = ["pyarrow>=17.0"]
+pytest = ["pytest>=8.0"]
+dev = ["pytest>=8.0", "pyarrow>=17.0", "ruff>=0.8"]
+
+[project.entry-points.pytest11]
+backsplice = "backsplice.pytest_plugin"
+
+[project.urls]
+Homepage = "https://david-engelmann.github.io/backsplice/"
+Repository = "https://github.com/david-engelmann/backsplice"
+Issues = "https://github.com/david-engelmann/backsplice/issues"
+
+[tool.maturin]
+manifest-path = "crates/backsplice-py/Cargo.toml"
+python-source = "python"
+module-name = "backsplice._backsplice"
+features = ["extension-module"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "pyarrow>=17.0",
+]
