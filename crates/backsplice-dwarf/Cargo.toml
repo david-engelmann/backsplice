@@ -1,0 +1,27 @@
+[package]
+name = "backsplice-dwarf"
+description = "DWARF v5 unwinding, DW_OP_* evaluation, and cross-language operand lineage via gimli 0.34"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+
+[dependencies]
+backsplice-core.workspace = true
+gimli.workspace = true
+hex.workspace = true
+object.workspace = true
+rustc-demangle.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+gimli = { version = "0.34", default-features = false, features = ["read", "write", "std"] }
+object = { version = "0.37", default-features = false, features = ["read", "write", "std", "elf", "macho"] }
+
+[lints]
+workspace = true

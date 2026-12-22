@@ -1,5 +1,10 @@
 [advisories]
-ignore = []
+ignore = [
+  # Transitive unmaintained advisories pulled in by pinned arrow 60.2, pyo3 0.30.1,
+  # and pyo3-arrow 0.21.0 with no upstream upgrade available yet (documented in docs/DEVIATIONS.md).
+  "RUSTSEC-2026-0543",
+  "RUSTSEC-2026-0555",
+]
 
 [licenses]
 allow = [

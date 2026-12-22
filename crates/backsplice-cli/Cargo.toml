@@ -1,0 +1,29 @@
+[package]
+name = "backsplice"
+description = "Stateless cross-runtime dynamic backward dataflow slicer and twin-trace divergence debugger"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+
+[[bin]]
+name = "backsplice"
+path = "src/main.rs"
+
+[dependencies]
+backsplice-core.workspace = true
+backsplice-cpython.workspace = true
+backsplice-dwarf.workspace = true
+backsplice-mcp.workspace = true
+backsplice-rsp.workspace = true
+backsplice-slice.workspace = true
+clap.workspace = true
+hex.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true
