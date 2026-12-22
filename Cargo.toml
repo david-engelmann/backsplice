@@ -19,6 +19,8 @@ license = "Apache-2.0"
 repository = "https://github.com/david-engelmann/backsplice"
 homepage = "https://david-engelmann.github.io/backsplice/"
 authors = ["David Engelmann"]
+keywords = ["debugging", "dwarf", "cpython", "pyo3", "arrow"]
+categories = ["development-tools::debugging"]
 
 [workspace.dependencies]
 arrow = { version = "60.2", default-features = false, features = ["ipc"] }

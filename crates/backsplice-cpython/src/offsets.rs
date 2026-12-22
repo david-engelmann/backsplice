@@ -52,7 +52,7 @@ pub struct PyDebugOffsets {
 /// (379-line `pycore_debug_offsets.h`).
 ///
 /// Exact field byte offsets from `&debug_offsets` (each field is `uint64_t` after `cookie[8]`):
-/// - 0x00: cookie[8] ("xdebugpy")
+/// - 0x00: `cookie[8]` ("xdebugpy")
 /// - 0x08: version
 /// - 0x10: free_threaded
 /// - 0x18: runtime_state (3 * u64 = 24 bytes)
