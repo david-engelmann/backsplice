@@ -22,7 +22,7 @@ authors = ["David Engelmann"]
 
 [workspace.dependencies]
 arrow = { version = "60.2", default-features = false, features = ["ipc"] }
-base64 = "0.22"
+base64 = "0.23"
 clap = { version = "4.6", features = ["derive"] }
 gimli = { version = "0.34", default-features = false, features = ["read", "std"] }
 hex = "0.4"
