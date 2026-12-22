@@ -1,0 +1,10 @@
+{
+  "id": "bug03_gil_atomic_race",
+  "title": "Detached-GIL shared-atomic race (3.14t)",
+  "bug_class": "gil_atomic_race",
+  "mode": "slice",
+  "description": "Free-threaded CPython 3.14t workers mutate shared counter without atomics causing lost updates.",
+  "transcript": "trace.json",
+  "expected_root_event": 640,
+  "expected_filtered_shims": 2
+}

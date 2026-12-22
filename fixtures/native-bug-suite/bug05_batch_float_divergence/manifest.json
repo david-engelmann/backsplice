@@ -1,0 +1,11 @@
+{
+  "id": "bug05_batch_float_divergence",
+  "title": "Batch-dependent FP32 accumulation divergence (B=1 vs B=37)",
+  "bug_class": "batch_float_divergence",
+  "mode": "diff",
+  "description": "Twin-trace bisection isolates earliest root FP32 reduction write where B=1 (pairwise) and B=37 (sequential) diverge.",
+  "pass_trace": "pass.json",
+  "fail_trace": "fail.json",
+  "expected_root_event": 142,
+  "expected_root_slot": "accum_sum"
+}

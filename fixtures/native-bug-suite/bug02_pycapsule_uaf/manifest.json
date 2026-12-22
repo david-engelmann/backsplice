@@ -1,0 +1,10 @@
+{
+  "id": "bug02_pycapsule_uaf",
+  "title": "Arrow PyCapsule use-after-free",
+  "bug_class": "pycapsule_uaf",
+  "mode": "slice",
+  "description": "Arrow C-Data PyCapsule releases backing buffer while nanobind C++ view still dereferences raw pointer.",
+  "transcript": "trace.json",
+  "expected_root_event": 440,
+  "expected_filtered_shims": 2
+}

@@ -1,0 +1,10 @@
+{
+  "id": "bug01_silent_nan",
+  "title": "Silent NaN across Python -> PyO3 -> C",
+  "bug_class": "silent_nan",
+  "mode": "slice",
+  "description": "Zero epsilon configured in Python propagates through PyO3 into C normalization kernel producing NaN.",
+  "transcript": "trace.json",
+  "expected_root_event": 302,
+  "expected_filtered_shims": 2
+}

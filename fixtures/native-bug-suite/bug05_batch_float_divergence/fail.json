@@ -1,0 +1,147 @@
+{
+  "run_id": "run-fail-b37",
+  "label": "B=37",
+  "batch_size": 37,
+  "outcome": "fail",
+  "landmarks": [
+    {
+      "seq": 0,
+      "name": "py_forward_entry",
+      "runtime_kind": "python",
+      "symbol": "forward_batch",
+      "file": "fixtures/native-bug-suite/bug05_batch_float_divergence/repro.py",
+      "line": 14,
+      "args_digest": "sha256:9f2a4c11",
+      "coord": {
+        "rr_event": 100,
+        "rr_ticks": 10000,
+        "tid": 4001,
+        "ip": 140737387692388,
+        "watched_addr": 140734535565312,
+        "watch_len": 4,
+        "before_bytes": "00000000",
+        "after_bytes": "0000803f"
+      },
+      "writes": [
+        {
+          "slot_name": "seed_token",
+          "coord": {
+            "rr_event": 101,
+            "rr_ticks": 10120,
+            "tid": 4001,
+            "ip": 140737387692389,
+            "watched_addr": 140734535565312,
+            "watch_len": 4,
+            "before_bytes": "00000000",
+            "after_bytes": "0000803f"
+          },
+          "file": "fixtures/native-bug-suite/bug05_batch_float_divergence/repro.py",
+          "line": 16,
+          "symbol": "forward_batch",
+          "runtime_kind": "python",
+          "value_before": "0.0",
+          "value_after": "1.0"
+        }
+      ]
+    },
+    {
+      "seq": 1,
+      "name": "arrow_export_inputs",
+      "runtime_kind": "arrow_capsule",
+      "symbol": "export__arrow_c_stream__",
+      "file": "crates/backsplice-py/src/lib.rs",
+      "line": 42,
+      "args_digest": "sha256:d41b7702",
+      "coord": {
+        "rr_event": 120,
+        "rr_ticks": 12400,
+        "tid": 4001,
+        "ip": 140737387692408,
+        "watched_addr": 140734535565328,
+        "watch_len": 4,
+        "before_bytes": "00000000",
+        "after_bytes": "20bcbe4c"
+      },
+      "writes": [
+        {
+          "slot_name": "input_lane0",
+          "coord": {
+            "rr_event": 121,
+            "rr_ticks": 12480,
+            "tid": 4001,
+            "ip": 140737387692409,
+            "watched_addr": 140734535565328,
+            "watch_len": 4,
+            "before_bytes": "00000000",
+            "after_bytes": "20bcbe4c"
+          },
+          "file": "crates/ext/src/arrow_bridge.rs",
+          "line": 31,
+          "symbol": "arrow_export_inputs",
+          "runtime_kind": "arrow_capsule",
+          "value_before": "0.0",
+          "value_after": "100000000.0"
+        }
+      ]
+    },
+    {
+      "seq": 2,
+      "name": "ssm_scan_reduce",
+      "runtime_kind": "c_cpp",
+      "symbol": "reduce_batch_fp32",
+      "file": "fixtures/native-bug-suite/bug05_batch_float_divergence/batch_div.c",
+      "line": 18,
+      "args_digest": "sha256:aa10bb20",
+      "coord": {
+        "rr_event": 140,
+        "rr_ticks": 15000,
+        "tid": 4001,
+        "ip": 140737387692428,
+        "watched_addr": 140734535565344,
+        "watch_len": 4,
+        "before_bytes": "00000000",
+        "after_bytes": "00000000"
+      },
+      "writes": [
+        {
+          "slot_name": "accum_sum",
+          "coord": {
+            "rr_event": 142,
+            "rr_ticks": 15210,
+            "tid": 4001,
+            "ip": 140737387692430,
+            "watched_addr": 140734535565344,
+            "watch_len": 4,
+            "before_bytes": "00000000",
+            "after_bytes": "00000000"
+          },
+          "file": "fixtures/native-bug-suite/bug05_batch_float_divergence/batch_div.c",
+          "line": 22,
+          "symbol": "reduce_batch_fp32",
+          "runtime_kind": "c_cpp",
+          "value_before": "0.0",
+          "value_after": "0.0"
+        },
+        {
+          "slot_name": "logits_out",
+          "coord": {
+            "rr_event": 148,
+            "rr_ticks": 15800,
+            "tid": 4001,
+            "ip": 140737387692436,
+            "watched_addr": 140734535565348,
+            "watch_len": 4,
+            "before_bytes": "00000000",
+            "after_bytes": "00000000"
+          },
+          "file": "fixtures/native-bug-suite/bug05_batch_float_divergence/batch_div.c",
+          "line": 27,
+          "symbol": "epilogue_scale",
+          "runtime_kind": "c_cpp",
+          "value_before": "0.0",
+          "value_after": "0.0"
+        }
+      ]
+    }
+  ]
+}

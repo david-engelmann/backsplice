@@ -1,0 +1,10 @@
+{
+  "id": "bug04_stride_panic",
+  "title": "Python-originated stride panic (5-operand multiplex)",
+  "bug_class": "stride_panic",
+  "mode": "slice",
+  "description": "Negative byte stride from Python tagged int crosses PyO3 and triggers a native bounds panic; exercises DR0..DR3 multiplexing across 5 operands.",
+  "transcript": "trace.json",
+  "expected_root_event": 810,
+  "expected_filtered_shims": 2
+}
