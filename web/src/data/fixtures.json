@@ -1,0 +1,954 @@
+[
+  {
+    "id": "bug01_silent_nan",
+    "title": "Silent NaN across Python -> PyO3 -> C",
+    "bug_class": "silent_nan",
+    "mode": "slice",
+    "description": "Zero epsilon configured in Python propagates through PyO3 into C normalization kernel producing NaN.",
+    "dag": {
+      "schema_version": "backsplice.causal_dag.v1",
+      "target_summary": "bug01_silent_nan: Silent NaN injected across Python -> PyO3 -> C division by zero (eps=0.0)",
+      "nodes": [
+        {
+          "node_id": 3,
+          "parent_ids": [],
+          "coord": {
+            "rr_event": 302,
+            "rr_ticks": 71020,
+            "tid": 1042,
+            "ip": 93824992248096,
+            "watched_addr": 140733461823520,
+            "watch_len": 8,
+            "before_bytes": "8dedb5a0f7c6b03e",
+            "after_bytes": "0000000000000000"
+          },
+          "runtime_kind": "python",
+          "symbol": "train_step",
+          "file": "fixtures/native-bug-suite/bug01_silent_nan/repro.py",
+          "line": 24,
+          "value_before": "1e-6",
+          "value_after": "0.0",
+          "is_divergence_root": true,
+          "python_locals": [
+            {
+              "name": "batch_size",
+              "type_name": "int",
+              "repr": "32",
+              "raw_stackref_hex": "0x83",
+              "slot_kind": "tagged_int"
+            },
+            {
+              "name": "eps",
+              "type_name": "float",
+              "repr": "0",
+              "raw_stackref_hex": "0x61003000",
+              "slot_kind": "ptr"
+            }
+          ],
+          "filtered_shim_frames": 2
+        },
+        {
+          "node_id": 2,
+          "parent_ids": [
+            3
+          ],
+          "coord": {
+            "rr_event": 355,
+            "rr_ticks": 77410,
+            "tid": 1042,
+            "ip": 140737337434640,
+            "watched_addr": 140733461823504,
+            "watch_len": 8,
+            "before_bytes": "000000000000f03f",
+            "after_bytes": "0000000000000000"
+          },
+          "runtime_kind": "rust_pyo3",
+          "symbol": "pyo3_marshal_norm_config",
+          "file": "crates/ext/src/norm.rs",
+          "line": 47,
+          "value_before": "1.0",
+          "value_after": "0.0",
+          "is_divergence_root": false,
+          "python_locals": [
+            {
+              "name": "batch_size",
+              "type_name": "int",
+              "repr": "32",
+              "raw_stackref_hex": "0x83",
+              "slot_kind": "tagged_int"
+            },
+            {
+              "name": "eps",
+              "type_name": "float",
+              "repr": "0",
+              "raw_stackref_hex": "0x61003000",
+              "slot_kind": "ptr"
+            }
+          ],
+          "filtered_shim_frames": 2
+        },
+        {
+          "node_id": 1,
+          "parent_ids": [
+            2
+          ],
+          "coord": {
+            "rr_event": 398,
+            "rr_ticks": 83044,
+            "tid": 1042,
+            "ip": 140737338410008,
+            "watched_addr": 140733461823488,
+            "watch_len": 8,
+            "before_bytes": "000000000000e03f",
+            "after_bytes": "000000000000f87f"
+          },
+          "runtime_kind": "c_cpp",
+          "symbol": "accum_norm_kernel",
+          "file": "fixtures/native-bug-suite/bug01_silent_nan/kernel.c",
+          "line": 14,
+          "value_before": "0.5",
+          "value_after": "NaN",
+          "is_divergence_root": false,
+          "python_locals": [],
+          "filtered_shim_frames": 0
+        }
+      ],
+      "edges": [
+        {
+          "from_id": 2,
+          "to_id": 1,
+          "kind": "dataflow",
+          "reason": "denom = sum + eps (0.0)",
+          "coord": {
+            "rr_event": 355,
+            "rr_ticks": 77410,
+            "tid": 1042,
+            "ip": 140737337434640,
+            "watched_addr": 140733461823504,
+            "watch_len": 8,
+            "before_bytes": "000000000000f03f",
+            "after_bytes": "0000000000000000"
+          }
+        },
+        {
+          "from_id": 3,
+          "to_id": 2,
+          "kind": "python_binding",
+          "reason": "PyFloat eps extracted from localsplus",
+          "coord": {
+            "rr_event": 302,
+            "rr_ticks": 71020,
+            "tid": 1042,
+            "ip": 93824992248096,
+            "watched_addr": 140733461823520,
+            "watch_len": 8,
+            "before_bytes": "8dedb5a0f7c6b03e",
+            "after_bytes": "0000000000000000"
+          }
+        }
+      ],
+      "hit_replay_begin": false,
+      "watchpoint_passes": 3,
+      "max_concurrent_watchpoints": 1
+    }
+  },
+  {
+    "id": "bug02_pycapsule_uaf",
+    "title": "Arrow PyCapsule use-after-free",
+    "bug_class": "pycapsule_uaf",
+    "mode": "slice",
+    "description": "Arrow C-Data PyCapsule releases backing buffer while nanobind C++ view still dereferences raw pointer.",
+    "dag": {
+      "schema_version": "backsplice.causal_dag.v1",
+      "target_summary": "bug02_pycapsule_uaf: Arrow C-Data PyCapsule released while nanobind consumer retains raw buffer pointer",
+      "nodes": [
+        {
+          "node_id": 3,
+          "parent_ids": [],
+          "coord": {
+            "rr_event": 440,
+            "rr_ticks": 91012,
+            "tid": 1188,
+            "ip": 140737339459600,
+            "watched_addr": 140733730258992,
+            "watch_len": 8,
+            "before_bytes": "0010009055550000",
+            "after_bytes": "0000000000000000"
+          },
+          "runtime_kind": "arrow_capsule",
+          "symbol": "arrow_array_release_capsule",
+          "file": "crates/ext/src/capsule.rs",
+          "line": 63,
+          "value_before": "0x555590001000",
+          "value_after": "0x0 (freed)",
+          "is_divergence_root": true,
+          "python_locals": [
+            {
+              "name": "cap",
+              "type_name": "PyCapsule",
+              "repr": "<PyCapsule @ 0x61003000>",
+              "raw_stackref_hex": "0x61003000",
+              "slot_kind": "ptr"
+            },
+            {
+              "name": "rows",
+              "type_name": "int",
+              "repr": "64",
+              "raw_stackref_hex": "0x103",
+              "slot_kind": "tagged_int"
+            }
+          ],
+          "filtered_shim_frames": 2
+        },
+        {
+          "node_id": 2,
+          "parent_ids": [
+            3
+          ],
+          "coord": {
+            "rr_event": 489,
+            "rr_ticks": 95880,
+            "tid": 1188,
+            "ip": 140737340506656,
+            "watched_addr": 140733730258960,
+            "watch_len": 8,
+            "before_bytes": "0100000000000000",
+            "after_bytes": "efbeaddeefbeadde"
+          },
+          "runtime_kind": "c_cpp",
+          "symbol": "slab_reuse_poison",
+          "file": "fixtures/native-bug-suite/bug02_pycapsule_uaf/capsule_uaf.c",
+          "line": 29,
+          "value_before": "0x1",
+          "value_after": "0xdeadbeefdeadbeef",
+          "is_divergence_root": false,
+          "python_locals": [],
+          "filtered_shim_frames": 0
+        },
+        {
+          "node_id": 1,
+          "parent_ids": [
+            2
+          ],
+          "coord": {
+            "rr_event": 512,
+            "rr_ticks": 98900,
+            "tid": 1188,
+            "ip": 140737354141984,
+            "watched_addr": 140733730258944,
+            "watch_len": 8,
+            "before_bytes": "0000000000000000",
+            "after_bytes": "efbeaddeefbeadde"
+          },
+          "runtime_kind": "nanobind",
+          "symbol": "nb_consume_arrow_view",
+          "file": "cpp/nb_view.cpp",
+          "line": 51,
+          "value_before": "0x0",
+          "value_after": "0xdeadbeefdeadbeef",
+          "is_divergence_root": false,
+          "python_locals": [],
+          "filtered_shim_frames": 0
+        }
+      ],
+      "edges": [
+        {
+          "from_id": 2,
+          "to_id": 1,
+          "kind": "dataflow",
+          "reason": "dangling raw buffer read after capsule drop",
+          "coord": {
+            "rr_event": 489,
+            "rr_ticks": 95880,
+            "tid": 1188,
+            "ip": 140737340506656,
+            "watched_addr": 140733730258960,
+            "watch_len": 8,
+            "before_bytes": "0100000000000000",
+            "after_bytes": "efbeaddeefbeadde"
+          }
+        },
+        {
+          "from_id": 3,
+          "to_id": 2,
+          "kind": "address_dep",
+          "reason": "freed ArrowArray.buffers[1] owner pointer",
+          "coord": {
+            "rr_event": 440,
+            "rr_ticks": 91012,
+            "tid": 1188,
+            "ip": 140737339459600,
+            "watched_addr": 140733730258992,
+            "watch_len": 8,
+            "before_bytes": "0010009055550000",
+            "after_bytes": "0000000000000000"
+          }
+        }
+      ],
+      "hit_replay_begin": false,
+      "watchpoint_passes": 3,
+      "max_concurrent_watchpoints": 1
+    }
+  },
+  {
+    "id": "bug03_gil_atomic_race",
+    "title": "Detached-GIL shared-atomic race (3.14t)",
+    "bug_class": "gil_atomic_race",
+    "mode": "slice",
+    "description": "Free-threaded CPython 3.14t workers mutate shared counter without atomics causing lost updates.",
+    "dag": {
+      "schema_version": "backsplice.causal_dag.v1",
+      "target_summary": "bug03_gil_atomic_race: Detached-GIL / free-threaded 3.14t shared counter lost update race",
+      "nodes": [
+        {
+          "node_id": 2,
+          "parent_ids": [],
+          "coord": {
+            "rr_event": 640,
+            "rr_ticks": 141110,
+            "tid": 2002,
+            "ip": 140737370915344,
+            "watched_addr": 140733998694472,
+            "watch_len": 8,
+            "before_bytes": "e703000000000000",
+            "after_bytes": "e803000000000000"
+          },
+          "runtime_kind": "c_cpp",
+          "symbol": "worker_non_atomic_inc",
+          "file": "fixtures/native-bug-suite/bug03_gil_atomic_race/gil_race.c",
+          "line": 22,
+          "value_before": "999",
+          "value_after": "1000 (stale overwrite)",
+          "is_divergence_root": true,
+          "python_locals": [
+            {
+              "name": "n_iters",
+              "type_name": "int",
+              "repr": "50000",
+              "raw_stackref_hex": "0x30d43",
+              "slot_kind": "tagged_int"
+            },
+            {
+              "name": "mode",
+              "type_name": "str",
+              "repr": "'nogil_314t'",
+              "raw_stackref_hex": "0x61003001",
+              "slot_kind": "deferred_ptr"
+            }
+          ],
+          "filtered_shim_frames": 2
+        },
+        {
+          "node_id": 1,
+          "parent_ids": [
+            2
+          ],
+          "coord": {
+            "rr_event": 688,
+            "rr_ticks": 149870,
+            "tid": 2001,
+            "ip": 140737370915352,
+            "watched_addr": 140733998694464,
+            "watch_len": 8,
+            "before_bytes": "e903000000000000",
+            "after_bytes": "e803000000000000"
+          },
+          "runtime_kind": "c_cpp",
+          "symbol": "worker_non_atomic_inc",
+          "file": "fixtures/native-bug-suite/bug03_gil_atomic_race/gil_race.c",
+          "line": 25,
+          "value_before": "1001",
+          "value_after": "1000 (lost update)",
+          "is_divergence_root": false,
+          "python_locals": [
+            {
+              "name": "n_iters",
+              "type_name": "int",
+              "repr": "50000",
+              "raw_stackref_hex": "0x30d43",
+              "slot_kind": "tagged_int"
+            },
+            {
+              "name": "mode",
+              "type_name": "str",
+              "repr": "'nogil_314t'",
+              "raw_stackref_hex": "0x61003001",
+              "slot_kind": "deferred_ptr"
+            }
+          ],
+          "filtered_shim_frames": 2
+        }
+      ],
+      "edges": [
+        {
+          "from_id": 2,
+          "to_id": 1,
+          "kind": "dataflow",
+          "reason": "racing shared counter shadow slot from tid 2002",
+          "coord": {
+            "rr_event": 640,
+            "rr_ticks": 141110,
+            "tid": 2002,
+            "ip": 140737370915344,
+            "watched_addr": 140733998694472,
+            "watch_len": 8,
+            "before_bytes": "e703000000000000",
+            "after_bytes": "e803000000000000"
+          }
+        }
+      ],
+      "hit_replay_begin": false,
+      "watchpoint_passes": 2,
+      "max_concurrent_watchpoints": 1
+    }
+  },
+  {
+    "id": "bug04_stride_panic",
+    "title": "Python-originated stride panic (5-operand multiplex)",
+    "bug_class": "stride_panic",
+    "mode": "slice",
+    "description": "Negative byte stride from Python tagged int crosses PyO3 and triggers a native bounds panic; exercises DR0..DR3 multiplexing across 5 operands.",
+    "dag": {
+      "schema_version": "backsplice.causal_dag.v1",
+      "target_summary": "bug04_stride_panic: Python-originated negative stride panics in Rust/C bounds check (5 operands -> DR0..DR3 multiplexing)",
+      "nodes": [
+        {
+          "node_id": 6,
+          "parent_ids": [],
+          "coord": {
+            "rr_event": 810,
+            "rr_ticks": 180010,
+            "tid": 3010,
+            "ip": 93824992350224,
+            "watched_addr": 140734267129872,
+            "watch_len": 8,
+            "before_bytes": "4000000000000000",
+            "after_bytes": "f8ffffffffffffff"
+          },
+          "runtime_kind": "python",
+          "symbol": "compute_strides",
+          "file": "fixtures/native-bug-suite/bug04_stride_panic/repro.py",
+          "line": 14,
+          "value_before": "64",
+          "value_after": "-8",
+          "is_divergence_root": true,
+          "python_locals": [
+            {
+              "name": "stride",
+              "type_name": "int",
+              "repr": "-8",
+              "raw_stackref_hex": "0xffffffffffffffe3",
+              "slot_kind": "tagged_int"
+            },
+            {
+              "name": "cols",
+              "type_name": "int",
+              "repr": "16",
+              "raw_stackref_hex": "0x43",
+              "slot_kind": "tagged_int"
+            }
+          ],
+          "filtered_shim_frames": 2
+        },
+        {
+          "node_id": 5,
+          "parent_ids": [],
+          "coord": {
+            "rr_event": 820,
+            "rr_ticks": 180500,
+            "tid": 3010,
+            "ip": 93824992350464,
+            "watched_addr": 140734267129880,
+            "watch_len": 8,
+            "before_bytes": "0000000000000000",
+            "after_bytes": "0400000000000000"
+          },
+          "runtime_kind": "rust_pyo3",
+          "symbol": "pack_shape",
+          "file": "crates/ext/src/stride.rs",
+          "line": 19,
+          "value_before": "0",
+          "value_after": "4",
+          "is_divergence_root": false,
+          "python_locals": [],
+          "filtered_shim_frames": 0
+        },
+        {
+          "node_id": 4,
+          "parent_ids": [],
+          "coord": {
+            "rr_event": 825,
+            "rr_ticks": 180750,
+            "tid": 3010,
+            "ip": 93824992350496,
+            "watched_addr": 140734267129888,
+            "watch_len": 8,
+            "before_bytes": "0000000000000000",
+            "after_bytes": "1000000000000000"
+          },
+          "runtime_kind": "rust_pyo3",
+          "symbol": "pack_shape",
+          "file": "crates/ext/src/stride.rs",
+          "line": 20,
+          "value_before": "0",
+          "value_after": "16",
+          "is_divergence_root": false,
+          "python_locals": [],
+          "filtered_shim_frames": 0
+        },
+        {
+          "node_id": 2,
+          "parent_ids": [],
+          "coord": {
+            "rr_event": 830,
+            "rr_ticks": 180900,
+            "tid": 3010,
+            "ip": 93824992350528,
+            "watched_addr": 140734267129896,
+            "watch_len": 8,
+            "before_bytes": "0000000000000000",
+            "after_bytes": "0800000000000000"
+          },
+          "runtime_kind": "rust_pyo3",
+          "symbol": "pack_shape",
+          "file": "crates/ext/src/stride.rs",
+          "line": 21,
+          "value_before": "0",
+          "value_after": "8",
+          "is_divergence_root": false,
+          "python_locals": [],
+          "filtered_shim_frames": 0
+        },
+        {
+          "node_id": 3,
+          "parent_ids": [],
+          "coord": {
+            "rr_event": 835,
+            "rr_ticks": 181100,
+            "tid": 3010,
+            "ip": 93824992350560,
+            "watched_addr": 140734267129904,
+            "watch_len": 8,
+            "before_bytes": "0000000000000000",
+            "after_bytes": "0002000000000000"
+          },
+          "runtime_kind": "rust_pyo3",
+          "symbol": "pack_shape",
+          "file": "crates/ext/src/stride.rs",
+          "line": 22,
+          "value_before": "0",
+          "value_after": "512",
+          "is_divergence_root": false,
+          "python_locals": [],
+          "filtered_shim_frames": 0
+        },
+        {
+          "node_id": 1,
+          "parent_ids": [
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "coord": {
+            "rr_event": 860,
+            "rr_ticks": 184220,
+            "tid": 3010,
+            "ip": 93824992351232,
+            "watched_addr": 140734267129856,
+            "watch_len": 8,
+            "before_bytes": "0000000000000000",
+            "after_bytes": "ffffffffffffffff"
+          },
+          "runtime_kind": "c_cpp",
+          "symbol": "validate_and_copy_slice",
+          "file": "fixtures/native-bug-suite/bug04_stride_panic/stride_check.c",
+          "line": 17,
+          "value_before": "0 (ok)",
+          "value_after": "-1 (panic: negative stride)",
+          "is_divergence_root": false,
+          "python_locals": [],
+          "filtered_shim_frames": 0
+        }
+      ],
+      "edges": [
+        {
+          "from_id": 2,
+          "to_id": 1,
+          "kind": "dataflow",
+          "reason": "elem_width",
+          "coord": {
+            "rr_event": 830,
+            "rr_ticks": 180900,
+            "tid": 3010,
+            "ip": 93824992350528,
+            "watched_addr": 140734267129896,
+            "watch_len": 8,
+            "before_bytes": "0000000000000000",
+            "after_bytes": "0800000000000000"
+          }
+        },
+        {
+          "from_id": 3,
+          "to_id": 1,
+          "kind": "dataflow",
+          "reason": "buffer_cap",
+          "coord": {
+            "rr_event": 835,
+            "rr_ticks": 181100,
+            "tid": 3010,
+            "ip": 93824992350560,
+            "watched_addr": 140734267129904,
+            "watch_len": 8,
+            "before_bytes": "0000000000000000",
+            "after_bytes": "0002000000000000"
+          }
+        },
+        {
+          "from_id": 4,
+          "to_id": 1,
+          "kind": "dataflow",
+          "reason": "col_count",
+          "coord": {
+            "rr_event": 825,
+            "rr_ticks": 180750,
+            "tid": 3010,
+            "ip": 93824992350496,
+            "watched_addr": 140734267129888,
+            "watch_len": 8,
+            "before_bytes": "0000000000000000",
+            "after_bytes": "1000000000000000"
+          }
+        },
+        {
+          "from_id": 5,
+          "to_id": 1,
+          "kind": "dataflow",
+          "reason": "row_count",
+          "coord": {
+            "rr_event": 820,
+            "rr_ticks": 180500,
+            "tid": 3010,
+            "ip": 93824992350464,
+            "watched_addr": 140734267129880,
+            "watch_len": 8,
+            "before_bytes": "0000000000000000",
+            "after_bytes": "0400000000000000"
+          }
+        },
+        {
+          "from_id": 6,
+          "to_id": 1,
+          "kind": "python_binding",
+          "reason": "stride_bytes (negative)",
+          "coord": {
+            "rr_event": 810,
+            "rr_ticks": 180010,
+            "tid": 3010,
+            "ip": 93824992350224,
+            "watched_addr": 140734267129872,
+            "watch_len": 8,
+            "before_bytes": "4000000000000000",
+            "after_bytes": "f8ffffffffffffff"
+          }
+        }
+      ],
+      "hit_replay_begin": false,
+      "watchpoint_passes": 6,
+      "max_concurrent_watchpoints": 4
+    }
+  },
+  {
+    "id": "bug05_batch_float_divergence",
+    "title": "Batch-dependent FP32 accumulation divergence (B=1 vs B=37)",
+    "bug_class": "batch_float_divergence",
+    "mode": "diff",
+    "description": "Twin-trace bisection isolates earliest root FP32 reduction write where B=1 (pairwise) and B=37 (sequential) diverge.",
+    "dag": {
+      "schema_version": "backsplice.causal_dag.v1",
+      "target_summary": "diff-runs: run-pass-b1 (B=1) vs run-fail-b37 (B=37)",
+      "nodes": [
+        {
+          "node_id": 1,
+          "parent_ids": [],
+          "coord": {
+            "rr_event": 101,
+            "rr_ticks": 10120,
+            "tid": 4001,
+            "ip": 140737387692389,
+            "watched_addr": 140734535565312,
+            "watch_len": 4,
+            "before_bytes": "00000000",
+            "after_bytes": "0000803f"
+          },
+          "runtime_kind": "python",
+          "symbol": "forward_batch",
+          "file": "fixtures/native-bug-suite/bug05_batch_float_divergence/repro.py",
+          "line": 16,
+          "value_before": "0.0",
+          "value_after": "1.0",
+          "is_divergence_root": false,
+          "python_locals": [],
+          "filtered_shim_frames": 0
+        },
+        {
+          "node_id": 2,
+          "parent_ids": [
+            1
+          ],
+          "coord": {
+            "rr_event": 121,
+            "rr_ticks": 12480,
+            "tid": 4001,
+            "ip": 140737387692409,
+            "watched_addr": 140734535565328,
+            "watch_len": 4,
+            "before_bytes": "00000000",
+            "after_bytes": "20bcbe4c"
+          },
+          "runtime_kind": "arrow_capsule",
+          "symbol": "arrow_export_inputs",
+          "file": "crates/ext/src/arrow_bridge.rs",
+          "line": 31,
+          "value_before": "0.0",
+          "value_after": "100000000.0",
+          "is_divergence_root": false,
+          "python_locals": [],
+          "filtered_shim_frames": 0
+        },
+        {
+          "node_id": 3,
+          "parent_ids": [
+            2
+          ],
+          "coord": {
+            "rr_event": 142,
+            "rr_ticks": 15210,
+            "tid": 4001,
+            "ip": 140737387692430,
+            "watched_addr": 140734535565344,
+            "watch_len": 4,
+            "before_bytes": "00000000",
+            "after_bytes": "00000000"
+          },
+          "runtime_kind": "c_cpp",
+          "symbol": "reduce_batch_fp32",
+          "file": "fixtures/native-bug-suite/bug05_batch_float_divergence/batch_div.c",
+          "line": 22,
+          "value_before": "1.0",
+          "value_after": "0.0",
+          "is_divergence_root": true,
+          "python_locals": [],
+          "filtered_shim_frames": 0
+        }
+      ],
+      "edges": [
+        {
+          "from_id": 1,
+          "to_id": 2,
+          "kind": "ffi_boundary",
+          "reason": "aligned: input_lane0",
+          "coord": {
+            "rr_event": 121,
+            "rr_ticks": 12480,
+            "tid": 4001,
+            "ip": 140737387692409,
+            "watched_addr": 140734535565328,
+            "watch_len": 4,
+            "before_bytes": "00000000",
+            "after_bytes": "20bcbe4c"
+          }
+        },
+        {
+          "from_id": 2,
+          "to_id": 3,
+          "kind": "dataflow",
+          "reason": "earliest root write: accum_sum",
+          "coord": {
+            "rr_event": 142,
+            "rr_ticks": 15210,
+            "tid": 4001,
+            "ip": 140737387692430,
+            "watched_addr": 140734535565344,
+            "watch_len": 4,
+            "before_bytes": "00000000",
+            "after_bytes": "00000000"
+          }
+        }
+      ],
+      "hit_replay_begin": false,
+      "watchpoint_passes": 0,
+      "max_concurrent_watchpoints": 0
+    },
+    "diff": {
+      "pass_run_id": "run-pass-b1",
+      "fail_run_id": "run-fail-b37",
+      "pass_label": "B=1",
+      "fail_label": "B=37",
+      "diverged": true,
+      "divergence_class": "batch_accumulation_drift",
+      "earliest_landmark": "ssm_scan_reduce",
+      "earliest_slot": "accum_sum",
+      "pass_value": "1.0",
+      "fail_value": "0.0",
+      "pass_coord": {
+        "rr_event": 142,
+        "rr_ticks": 15210,
+        "tid": 4001,
+        "ip": 140737387692430,
+        "watched_addr": 140734535565344,
+        "watch_len": 4,
+        "before_bytes": "00000000",
+        "after_bytes": "0000803f"
+      },
+      "fail_coord": {
+        "rr_event": 142,
+        "rr_ticks": 15210,
+        "tid": 4001,
+        "ip": 140737387692430,
+        "watched_addr": 140734535565344,
+        "watch_len": 4,
+        "before_bytes": "00000000",
+        "after_bytes": "00000000"
+      },
+      "aligned_prefix_len": 2,
+      "alignments": [
+        {
+          "seq_pass": 0,
+          "seq_fail": 0,
+          "name": "py_forward_entry",
+          "status": "aligned"
+        },
+        {
+          "seq_pass": 1,
+          "seq_fail": 1,
+          "name": "arrow_export_inputs",
+          "status": "aligned"
+        },
+        {
+          "seq_pass": 2,
+          "seq_fail": 2,
+          "name": "ssm_scan_reduce",
+          "status": "diverged_at:accum_sum"
+        }
+      ],
+      "dag": {
+        "schema_version": "backsplice.causal_dag.v1",
+        "target_summary": "diff-runs: run-pass-b1 (B=1) vs run-fail-b37 (B=37)",
+        "nodes": [
+          {
+            "node_id": 1,
+            "parent_ids": [],
+            "coord": {
+              "rr_event": 101,
+              "rr_ticks": 10120,
+              "tid": 4001,
+              "ip": 140737387692389,
+              "watched_addr": 140734535565312,
+              "watch_len": 4,
+              "before_bytes": "00000000",
+              "after_bytes": "0000803f"
+            },
+            "runtime_kind": "python",
+            "symbol": "forward_batch",
+            "file": "fixtures/native-bug-suite/bug05_batch_float_divergence/repro.py",
+            "line": 16,
+            "value_before": "0.0",
+            "value_after": "1.0",
+            "is_divergence_root": false,
+            "python_locals": [],
+            "filtered_shim_frames": 0
+          },
+          {
+            "node_id": 2,
+            "parent_ids": [
+              1
+            ],
+            "coord": {
+              "rr_event": 121,
+              "rr_ticks": 12480,
+              "tid": 4001,
+              "ip": 140737387692409,
+              "watched_addr": 140734535565328,
+              "watch_len": 4,
+              "before_bytes": "00000000",
+              "after_bytes": "20bcbe4c"
+            },
+            "runtime_kind": "arrow_capsule",
+            "symbol": "arrow_export_inputs",
+            "file": "crates/ext/src/arrow_bridge.rs",
+            "line": 31,
+            "value_before": "0.0",
+            "value_after": "100000000.0",
+            "is_divergence_root": false,
+            "python_locals": [],
+            "filtered_shim_frames": 0
+          },
+          {
+            "node_id": 3,
+            "parent_ids": [
+              2
+            ],
+            "coord": {
+              "rr_event": 142,
+              "rr_ticks": 15210,
+              "tid": 4001,
+              "ip": 140737387692430,
+              "watched_addr": 140734535565344,
+              "watch_len": 4,
+              "before_bytes": "00000000",
+              "after_bytes": "00000000"
+            },
+            "runtime_kind": "c_cpp",
+            "symbol": "reduce_batch_fp32",
+            "file": "fixtures/native-bug-suite/bug05_batch_float_divergence/batch_div.c",
+            "line": 22,
+            "value_before": "1.0",
+            "value_after": "0.0",
+            "is_divergence_root": true,
+            "python_locals": [],
+            "filtered_shim_frames": 0
+          }
+        ],
+        "edges": [
+          {
+            "from_id": 1,
+            "to_id": 2,
+            "kind": "ffi_boundary",
+            "reason": "aligned: input_lane0",
+            "coord": {
+              "rr_event": 121,
+              "rr_ticks": 12480,
+              "tid": 4001,
+              "ip": 140737387692409,
+              "watched_addr": 140734535565328,
+              "watch_len": 4,
+              "before_bytes": "00000000",
+              "after_bytes": "20bcbe4c"
+            }
+          },
+          {
+            "from_id": 2,
+            "to_id": 3,
+            "kind": "dataflow",
+            "reason": "earliest root write: accum_sum",
+            "coord": {
+              "rr_event": 142,
+              "rr_ticks": 15210,
+              "tid": 4001,
+              "ip": 140737387692430,
+              "watched_addr": 140734535565344,
+              "watch_len": 4,
+              "before_bytes": "00000000",
+              "after_bytes": "00000000"
+            }
+          }
+        ],
+        "hit_replay_begin": false,
+        "watchpoint_passes": 0,
+        "max_concurrent_watchpoints": 0
+      }
+    }
+  }
+]
