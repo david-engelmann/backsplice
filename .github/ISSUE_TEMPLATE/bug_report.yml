@@ -1,0 +1,36 @@
+name: Bug report
+description: Report a defect in slicing, DWARF unwinding, CPython decoding, MCP, or the web UI
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: Clear description of what happened vs. what you expected.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Reproduction
+      description: Exact command, transcript/fixture, or test case that reproduces the issue.
+      placeholder: |
+        backsplice slice --transcript fixtures/native-bug-suite/bug01_silent_nan/trace.json
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Linux x86_64 (live rr)
+        - Linux (transcript replay)
+        - macOS Apple Silicon (transcript replay)
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: python_version
+    attributes:
+      label: Python / Rust versions
+      placeholder: "e.g. CPython 3.14t, rustc 1.100.0"

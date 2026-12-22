@@ -54,10 +54,10 @@ fi
 if [ -f "pnpm-workspace.yaml" ] || [ -f "web/package.json" ]; then
   echo "==> [6/6] Running TypeScript/Web build & tests..."
   if [ -f "pnpm-workspace.yaml" ]; then
-    pnpm -r test --if-present
+    pnpm -r --if-present test
     pnpm -r build
   elif [ -f "web/package.json" ]; then
-    pnpm --dir web test --if-present
+    pnpm --dir web --if-present test
     pnpm --dir web build
   fi
 fi
