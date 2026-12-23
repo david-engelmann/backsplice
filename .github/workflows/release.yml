@@ -119,7 +119,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p dist
-          gh release download "${{ inputs.release_tag }}" --repo "${{ github.repository }}" -p '*.whl' -p 'backsplice-*.tar.gz' -D dist
+          gh release download "${{ inputs.release_tag }}" --repo "${{ github.repository }}" -p '*.whl' -p 'backsplice-[0-9]*.tar.gz' -D dist
           ls -la dist
       - uses: pypa/gh-action-pypi-publish@release/v1
         with:
