@@ -3,6 +3,8 @@
 **Stateless cross-runtime dynamic backward dataflow slicing and twin-trace divergence bisection across Python (`3.12..3.14t`), Rust (`PyO3`), Arrow C-Data `PyCapsule`, C, and C++.**
 
 [![CI](https://github.com/david-engelmann/backsplice/actions/workflows/ci.yml/badge.svg)](https://github.com/david-engelmann/backsplice/actions/workflows/ci.yml)
+[![crates.io](https://img.shields.io/crates/v/backsplice.svg)](https://crates.io/crates/backsplice)
+[![PyPI](https://img.shields.io/pypi/v/backsplice.svg)](https://pypi.org/project/backsplice/)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Version](https://img.shields.io/badge/version-0.1.0-f59e0b.svg)](CHANGELOG.md)
 [![Live DAG Viewer](https://img.shields.io/badge/demo-GitHub%20Pages-14b8a6.svg)](https://david-engelmann.github.io/backsplice/)
@@ -54,6 +56,17 @@ Interactive React 19 + TypeScript viewer shipped in [`web/`](web/) and published
 - Supports deep-link URLs (`?fixture=bug05_batch_float_divergence&view=diff`), keyboard shortcuts (`1`–`5`), `Copy CLI`, runtime filtering, custom DAG JSON upload, and Mermaid export.
 
 ---
+
+## Install
+
+```bash
+# Rust CLI & MCP server (crates.io)
+cargo install backsplice
+
+# Python package + PyO3/Arrow bindings + pytest plugin (PyPI)
+pip install backsplice
+# or: uv pip install backsplice
+```
 
 ## Quickstart (Fresh Clone)
 
