@@ -168,7 +168,7 @@ fn py_audit_fixture_suite(suite_dir: &str) -> PyResult<String> {
     serde_json::to_string(&results).map_err(to_py_err)
 }
 
-#[pymodule]
+#[pymodule(gil_used = false)]
 fn _backsplice(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(schema_name, m)?)?;
     m.add_function(wrap_pyfunction!(slice_transcript_json, m)?)?;

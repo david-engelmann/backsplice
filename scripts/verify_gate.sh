@@ -19,6 +19,7 @@ if [ -f "Cargo.toml" ]; then
     cargo deny check licenses advisories sources
   fi
   cargo test --workspace
+  cargo build --bin backsplice
 fi
 
 if [ -f "lean/lakefile.toml" ] || [ -f "lean/lakefile.lean" ]; then
@@ -47,7 +48,7 @@ if [ -f "pyproject.toml" ]; then
   if [ -d ".venv" ]; then
     .venv/bin/pytest
   elif command -v uv >/dev/null 2>&1; then
-    uv run pytest
+    uv run --extra dev pytest
   fi
 fi
 
@@ -57,6 +58,9 @@ if [ -f "pnpm-workspace.yaml" ] || [ -f "web/package.json" ]; then
     pnpm -r --if-present test
     pnpm -r build
   elif [ -f "web/package.json" ]; then
+    if [ ! -d "web/node_modules" ]; then
+      pnpm --dir web install --frozen-lockfile
+    fi
     pnpm --dir web --if-present test
     pnpm --dir web build
   fi

@@ -290,10 +290,43 @@ pub struct LiveRrBackend {
     fallback_space: backsplice_core::SnapshotAddressSpace,
 }
 
+#[cfg(target_os = "linux")]
+fn read_rsp_frame(stream: &mut std::net::TcpStream, no_ack_mode: bool) -> RspResult<String> {
+    use std::io::{Read, Write};
+
+    let mut raw = Vec::new();
+    let mut in_frame = false;
+    let mut byte = [0u8; 1];
+    loop {
+        let n = stream.read(&mut byte)?;
+        if n == 0 {
+            return Err(RspError::Transport("EOF from rr RSP server".to_string()));
+        }
+        let ch = byte[0];
+        if !in_frame {
+            if ch == b'$' {
+                in_frame = true;
+                raw.push(ch);
+            }
+            continue;
+        }
+        raw.push(ch);
+        if raw.len() >= 4 && raw[raw.len() - 3] == b'#' {
+            break;
+        }
+    }
+    if !no_ack_mode {
+        stream.write_all(b"+")?;
+        stream.flush()?;
+    }
+    let frame = String::from_utf8_lossy(&raw).into_owned();
+    crate::codec::decode_packet(&frame)
+}
+
 impl LiveRrBackend {
     #[cfg(target_os = "linux")]
     pub fn connect(endpoint: impl Into<String>) -> RspResult<Self> {
-        use std::io::{Read, Write};
+        use std::io::Write;
         use std::net::TcpStream;
 
         let endpoint_str = endpoint.into();
@@ -301,14 +334,13 @@ impl LiveRrBackend {
             .map_err(|e| RspError::Transport(format!("connect {endpoint_str}: {e}")))?;
         stream.set_nodelay(true)?;
 
-        // Attempt QStartNoAckMode handshake.
+        // Attempt QStartNoAckMode handshake using framed reads so fragmented TCP
+        // segments (e.g. a lone '+' ACK before '$OK#9a') are handled cleanly.
         let pkt = crate::codec::encode_packet("QStartNoAckMode");
         stream.write_all(pkt.as_bytes())?;
         stream.flush()?;
-        let mut buf = [0u8; 64];
-        let n = stream.read(&mut buf)?;
-        let reply = String::from_utf8_lossy(&buf[..n]).into_owned();
-        let no_ack_mode = reply.contains("OK");
+        let reply = read_rsp_frame(&mut stream, false)?;
+        let no_ack_mode = reply == "OK";
 
         Ok(Self {
             endpoint: endpoint_str,
@@ -336,7 +368,7 @@ impl LiveRrBackend {
 
     #[cfg(target_os = "linux")]
     fn exchange(&mut self, payload: &str) -> RspResult<String> {
-        use std::io::{Read, Write};
+        use std::io::Write;
 
         self.wire_log.push(WirePacketRecord {
             direction: "tx".to_string(),
@@ -346,28 +378,7 @@ impl LiveRrBackend {
         self.stream.write_all(encoded.as_bytes())?;
         self.stream.flush()?;
 
-        let mut raw = Vec::new();
-        let mut byte = [0u8; 1];
-        loop {
-            let n = self.stream.read(&mut byte)?;
-            if n == 0 {
-                return Err(RspError::Transport("EOF from rr RSP server".to_string()));
-            }
-            let ch = byte[0];
-            if ch == b'+' || ch == b'-' {
-                continue;
-            }
-            raw.push(ch);
-            if raw.len() >= 4 && raw[raw.len() - 3] == b'#' {
-                break;
-            }
-        }
-        if !self.no_ack_mode {
-            self.stream.write_all(b"+")?;
-            self.stream.flush()?;
-        }
-        let frame = String::from_utf8_lossy(&raw).into_owned();
-        let decoded = crate::codec::decode_packet(&frame)?;
+        let decoded = read_rsp_frame(&mut self.stream, self.no_ack_mode)?;
         self.wire_log.push(WirePacketRecord {
             direction: "rx".to_string(),
             payload: decoded.clone(),
@@ -386,10 +397,14 @@ impl LiveRrBackend {
     fn exchange_qcmd(&mut self, cmd: &str) -> RspResult<String> {
         let mut collected = String::new();
         let mut reply = self.exchange(&encode_qcmd(cmd))?;
-        while let Some(hex_chunk) = reply.strip_prefix('O') {
-            let decoded = decode_qcmd_hex_output(hex_chunk)?;
-            collected.push_str(&decoded);
-            reply = self.read_next_packet()?;
+        while reply != "OK" {
+            if let Some(hex_chunk) = reply.strip_prefix('O') {
+                let decoded = decode_qcmd_hex_output(hex_chunk)?;
+                collected.push_str(&decoded);
+                reply = self.read_next_packet()?;
+            } else {
+                break;
+            }
         }
         if reply != "OK" && !reply.is_empty() && collected.is_empty() {
             collected.push_str(&decode_qcmd_hex_output(&reply)?);
@@ -399,30 +414,12 @@ impl LiveRrBackend {
 
     #[cfg(target_os = "linux")]
     fn read_next_packet(&mut self) -> RspResult<String> {
-        use std::io::{Read, Write};
-
-        let mut raw = Vec::new();
-        let mut byte = [0u8; 1];
-        loop {
-            let n = self.stream.read(&mut byte)?;
-            if n == 0 {
-                return Err(RspError::Transport("EOF from rr RSP server".to_string()));
-            }
-            let ch = byte[0];
-            if ch == b'+' || ch == b'-' {
-                continue;
-            }
-            raw.push(ch);
-            if raw.len() >= 4 && raw[raw.len() - 3] == b'#' {
-                break;
-            }
-        }
-        if !self.no_ack_mode {
-            self.stream.write_all(b"+")?;
-            self.stream.flush()?;
-        }
-        let frame = String::from_utf8_lossy(&raw).into_owned();
-        crate::codec::decode_packet(&frame)
+        let decoded = read_rsp_frame(&mut self.stream, self.no_ack_mode)?;
+        self.wire_log.push(WirePacketRecord {
+            direction: "rx".to_string(),
+            payload: decoded.clone(),
+        });
+        Ok(decoded)
     }
 }
 

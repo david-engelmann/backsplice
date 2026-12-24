@@ -247,4 +247,130 @@ mod tests {
         assert_eq!(report.dag.divergence_roots().len(), 1);
         report.dag.validate().unwrap();
     }
+
+    #[test]
+    fn inv04_randomized_twin_trace_bisection_100_cases() {
+        let mut state: u64 = 0x9e37_79b9_7f4a_7c15;
+        let mut next_u64 = || {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            state
+        };
+        let make_write = |slot: &str, ev: u64, val_u64: u64| StateWrite {
+            slot_name: slot.to_string(),
+            coord: sample_coord(
+                ev,
+                ev * 100,
+                0x4000 + ev * 8,
+                &0u64.to_le_bytes(),
+                &val_u64.to_le_bytes(),
+            ),
+            file: "kernel.c".to_string(),
+            line: 20 + (ev as u32 % 80),
+            symbol: "step_kernel".to_string(),
+            runtime_kind: RuntimeKind::CCpp,
+            value_before: "0".to_string(),
+            value_after: val_u64.to_string(),
+            depends_on_slots: vec![],
+        };
+
+        for case_idx in 0..100u64 {
+            let prefix_len = 1 + (next_u64() % 12) as usize;
+            let suffix_len = (next_u64() % 5) as usize;
+            let total_landmarks = prefix_len + 1 + suffix_len;
+            let div_lm_idx = prefix_len;
+            let slots_at_div = 2 + (next_u64() % 5) as usize;
+            let div_slot_idx = (next_u64() as usize) % slots_at_div;
+            let expected_slot = format!("slot_{div_lm_idx}_{div_slot_idx}");
+
+            let mut pass_lms = Vec::with_capacity(total_landmarks);
+            let mut fail_lms = Vec::with_capacity(total_landmarks);
+            let mut ev_cursor = 10u64 + case_idx * 100;
+
+            for lm_idx in 0..total_landmarks {
+                let name = format!("lm_{lm_idx}");
+                let base_ev = ev_cursor;
+                ev_cursor += 1;
+
+                let mut p_writes = Vec::new();
+                let mut f_writes = Vec::new();
+                let n_slots = if lm_idx == div_lm_idx {
+                    slots_at_div
+                } else {
+                    1 + (next_u64() % 3) as usize
+                };
+
+                for s_idx in 0..n_slots {
+                    let s_name = format!("slot_{lm_idx}_{s_idx}");
+                    let w_ev = ev_cursor;
+                    ev_cursor += 1;
+                    let base_val = (next_u64() % 10_000) + 1;
+                    p_writes.push(make_write(&s_name, w_ev, base_val));
+                    let fail_val = if lm_idx == div_lm_idx && s_idx >= div_slot_idx {
+                        base_val + 1 + (next_u64() % 9)
+                    } else if lm_idx > div_lm_idx {
+                        base_val + 100
+                    } else {
+                        base_val
+                    };
+                    f_writes.push(make_write(&s_name, w_ev, fail_val));
+                }
+
+                let lm_coord = sample_coord(base_ev, base_ev * 100, 0x3000, &[0; 8], &[0; 8]);
+                pass_lms.push(FfiLandmark {
+                    seq: lm_idx as u32,
+                    name: name.clone(),
+                    runtime_kind: RuntimeKind::CCpp,
+                    symbol: "step_kernel".to_string(),
+                    file: "kernel.c".to_string(),
+                    line: 10 + lm_idx as u32,
+                    args_digest: format!("digest_{lm_idx}"),
+                    coord: lm_coord.clone(),
+                    writes: p_writes,
+                });
+                fail_lms.push(FfiLandmark {
+                    seq: lm_idx as u32,
+                    name,
+                    runtime_kind: RuntimeKind::CCpp,
+                    symbol: "step_kernel".to_string(),
+                    file: "kernel.c".to_string(),
+                    line: 10 + lm_idx as u32,
+                    args_digest: format!("digest_{lm_idx}"),
+                    coord: lm_coord,
+                    writes: f_writes,
+                });
+            }
+
+            let pass = RunTrace {
+                run_id: format!("pass-{case_idx}"),
+                label: "B=1".to_string(),
+                batch_size: Some(1),
+                outcome: "pass".to_string(),
+                landmarks: pass_lms,
+            };
+            let fail = RunTrace {
+                run_id: format!("fail-{case_idx}"),
+                label: "B=37".to_string(),
+                batch_size: Some(37),
+                outcome: "fail".to_string(),
+                landmarks: fail_lms,
+            };
+            let report = align_and_bisect(&pass, &fail);
+            assert!(
+                report.diverged,
+                "case {case_idx} failed to detect divergence"
+            );
+            assert_eq!(
+                report.earliest_slot, expected_slot,
+                "case {case_idx} picked wrong earliest slot"
+            );
+            assert_eq!(
+                report.dag.divergence_roots().len(),
+                1,
+                "case {case_idx} must emit exactly 1 root"
+            );
+            report.dag.validate().unwrap();
+        }
+    }
 }

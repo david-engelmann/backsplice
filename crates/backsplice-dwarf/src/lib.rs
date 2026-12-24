@@ -190,4 +190,74 @@ mod tests {
             RuntimeKind::CCpp
         );
     }
+
+    #[test]
+    fn inv02_dwarf_v5_extended_dw_op_expressions() {
+        let encoding = Encoding {
+            format: Format::Dwarf32,
+            version: 5,
+            address_size: 8,
+        };
+        let mem = SnapshotAddressSpace::default();
+        let mut regs = BTreeMap::new();
+        regs.insert("rbp".to_string(), 0x7fff_8000u64);
+        regs.insert("rax".to_string(), 0x1111_2222u64);
+        regs.insert("rdx".to_string(), 0x3333_4444u64);
+
+        // 1. DW_OP_breg6(16) + DW_OP_plus_uconst(8) + DW_OP_stack_value -> Value(rbp + 24)
+        let expr_bytes = [
+            gimli::DW_OP_breg6.0,
+            16, // SLEB128 +16
+            gimli::DW_OP_plus_uconst.0,
+            8, // ULEB128 8
+            gimli::DW_OP_stack_value.0,
+        ];
+        let expr = gimli::Expression(gimli::EndianSlice::new(
+            &expr_bytes,
+            gimli::RunTimeEndian::Little,
+        ));
+        let evaluated = evaluate_dwarf_expression(expr, encoding, &regs, &mem, None, None).unwrap();
+        assert_eq!(
+            evaluated.location,
+            ResolvedLocation::Value { value: 0x7fff_8018 }
+        );
+        assert!(evaluated.accesses.iter().any(|a| matches!(
+            a,
+            OperandAccess::Register {
+                reg_num: 6,
+                reg_name,
+                value: 0x7fff_8000
+            } if reg_name == "rbp"
+        )));
+
+        // 2. Composite 2-piece register location: rax (8B) + rdx (8B)
+        let comp_bytes = [
+            gimli::DW_OP_reg0.0,
+            gimli::DW_OP_piece.0,
+            8,
+            gimli::DW_OP_reg1.0,
+            gimli::DW_OP_piece.0,
+            8,
+        ];
+        let comp_expr = gimli::Expression(gimli::EndianSlice::new(
+            &comp_bytes,
+            gimli::RunTimeEndian::Little,
+        ));
+        let comp_eval =
+            evaluate_dwarf_expression(comp_expr, encoding, &regs, &mem, None, None).unwrap();
+        assert_eq!(
+            comp_eval.location,
+            ResolvedLocation::Composite { pieces: 2 }
+        );
+
+        // 3. Missing register propagates explicit error (no guessing)
+        let empty_regs = BTreeMap::new();
+        let err_expr = gimli::Expression(gimli::EndianSlice::new(
+            &expr_bytes,
+            gimli::RunTimeEndian::Little,
+        ));
+        assert!(
+            evaluate_dwarf_expression(err_expr, encoding, &empty_regs, &mem, None, None).is_err()
+        );
+    }
 }

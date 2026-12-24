@@ -1,3 +1,4 @@
+import sys
 from pathlib import Path
 
 from backsplice import (
@@ -66,3 +67,11 @@ def test_bug05_twin_trace_bisection() -> None:
     assert rep["divergence_class"] == "batch_accumulation_drift"
     assert rep["pass_value"] == "1.0"
     assert rep["fail_value"] == "0.0"
+
+
+def test_free_threaded_gil_stays_disabled() -> None:
+    if hasattr(sys, "_is_gil_enabled") and not sys._is_gil_enabled():
+        _ = decode_stackref(0x2001, True, 0x030E0000)
+        dag = slice_transcript(SUITE_DIR / "bug01_silent_nan" / "trace.json")
+        assert len(dag["nodes"]) >= 1
+        assert sys._is_gil_enabled() is False
