@@ -294,7 +294,7 @@ checksum = "107d767ae7f210ff0fc54d5c3a5b82d419af40bac5d038cc0a8a85c1c9720d0c"
 
 [[package]]
 name = "backsplice"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "backsplice-core",
  "backsplice-cpython",
@@ -310,7 +310,7 @@ dependencies = [
 
 [[package]]
 name = "backsplice-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "arrow",
  "hex",
@@ -322,7 +322,7 @@ dependencies = [
 
 [[package]]
 name = "backsplice-cpython"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "backsplice-core",
  "hex",
@@ -334,7 +334,7 @@ dependencies = [
 
 [[package]]
 name = "backsplice-dwarf"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "backsplice-core",
  "gimli",
@@ -348,7 +348,7 @@ dependencies = [
 
 [[package]]
 name = "backsplice-mcp"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "backsplice-core",
  "backsplice-cpython",
@@ -363,7 +363,7 @@ dependencies = [
 
 [[package]]
 name = "backsplice-py"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "arrow",
  "backsplice-core",
@@ -376,7 +376,7 @@ dependencies = [
 
 [[package]]
 name = "backsplice-rsp"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "backsplice-core",
  "hex",
@@ -387,7 +387,7 @@ dependencies = [
 
 [[package]]
 name = "backsplice-slice"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "backsplice-core",
  "backsplice-cpython",

@@ -9,7 +9,7 @@ on:
       release_tag:
         description: "Existing GitHub release tag to publish from"
         required: true
-        default: "v0.1.0"
+        default: "v0.1.1"
         type: string
       publish_pypi:
         description: "Publish existing release wheels and sdist to PyPI via OIDC"
@@ -59,27 +59,33 @@ jobs:
             ${{ matrix.archive }}.sha256
 
   build-python:
-    name: Build Python wheel (${{ matrix.os }})
+    name: Build Python wheel (${{ matrix.os }} / cp${{ matrix.python-version }})
     if: github.event_name == 'push' || (!inputs.publish_pypi && !inputs.publish_crates)
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest]
+        python-version: ["3.12", "3.13", "3.14", "3.14t"]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
       - uses: astral-sh/setup-uv@v7
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python-version }}
       - name: Build wheel and sdist
         run: |
-          uvx maturin build --release --out dist
-          if [ "${RUNNER_OS}" = "Linux" ]; then
+          uv python install "${{ matrix.python-version }}"
+          PY_BIN="$(uv python find "${{ matrix.python-version }}")"
+          echo "Using Python interpreter: ${PY_BIN}"
+          uvx maturin build --release --interpreter "${PY_BIN}" --out dist
+          if [ "${RUNNER_OS}" = "Linux" ] && [ "${{ matrix.python-version }}" = "3.12" ]; then
             uvx maturin sdist --out dist
           fi
       - uses: actions/upload-artifact@v7
         with:
-          name: python-dist-${{ matrix.os }}
+          name: python-dist-${{ matrix.os }}-${{ matrix.python-version }}
           path: dist/*
 
   publish-github-release:

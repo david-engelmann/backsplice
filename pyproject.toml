@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "backsplice"
-version = "0.1.0"
+version = "0.1.1"
 description = "Stateless cross-runtime dynamic backward dataflow slicer and twin-trace divergence debugger"
 readme = "README.md"
 license = { text = "Apache-2.0" }

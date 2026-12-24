@@ -6,7 +6,7 @@
 [![crates.io](https://img.shields.io/crates/v/backsplice.svg)](https://crates.io/crates/backsplice)
 [![PyPI](https://img.shields.io/pypi/v/backsplice.svg)](https://pypi.org/project/backsplice/)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.1.0-f59e0b.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.1.1-f59e0b.svg)](CHANGELOG.md)
 [![Live DAG Viewer](https://img.shields.io/badge/demo-GitHub%20Pages-14b8a6.svg)](https://david-engelmann.github.io/backsplice/)
 
 ---
@@ -44,11 +44,11 @@ flowchart LR
 
 ## Provenance DAG Viewer (`web/`)
 
-![backsplice Provenance DAG Viewer](docs/ui-preview.png)
+![backsplice Provenance DAG Viewer](https://raw.githubusercontent.com/david-engelmann/backsplice/main/docs/ui-preview.png)
 
 ### Twin-Trace Divergence Bisection (`B=1` vs `B=37`)
 
-![backsplice Twin-Trace Diff Viewer](docs/ui-diff-preview.png)
+![backsplice Twin-Trace Diff Viewer](https://raw.githubusercontent.com/david-engelmann/backsplice/main/docs/ui-diff-preview.png)
 
 Interactive React 19 + TypeScript viewer shipped in [`web/`](web/) and published on [GitHub Pages](https://david-engelmann.github.io/backsplice/):
 - Inspects all five `fixtures/native-bug-suite/` DAGs exported directly from the `backsplice` CLI.
@@ -63,7 +63,7 @@ Interactive React 19 + TypeScript viewer shipped in [`web/`](web/) and published
 # Rust CLI & MCP server (crates.io)
 cargo install backsplice
 
-# Python package + PyO3/Arrow bindings + pytest plugin (PyPI)
+# Python package + PyO3/Arrow bindings + pytest plugin (PyPI; 3.12, 3.13, 3.14, free-threaded 3.14t)
 pip install backsplice
 # or: uv pip install backsplice
 ```
@@ -140,13 +140,13 @@ Use the `pytest` plugin on failures:
 | `CausalProvenanceDag` & `INV-01` grounding validation | Implemented & tested | `backsplice-core` rejects missing coords, bad byte lengths, cycles, and dangling parents |
 | `backsplice.causal_dag.v1` Arrow IPC & `PyO3 0.30.1` + `pyo3-arrow 0.21.0` `PyCapsule` | Implemented & tested | Verified zero-copy roundtrip to `pyarrow` with exact schema match |
 | DWARF v5 unwinding, `.debug_line`, `DW_OP_*` eval (`gimli 0.34`, `object 0.37`) | Implemented & tested | Verified against in-memory ELF64 DWARF v5 objects |
-| Out-of-process CPython `3.12..3.14` & free-threaded `3.14t` decoding | Implemented & tested | Real CPython 3.14.3 headers verified (`"xdebugpy"`, `Py_INT_TAG = 3`, owners `3` & `4` filtered) |
-| DR0–DR3 `Z2`/`z2` watchpoint multiplexing (`<= 4`), `vCont;bc`, `T05replaylog:begin;`, `qRcmd` | Implemented & tested | Verified via `TranscriptReplayBackend` wire-log audit and 5-operand fanout test |
-| Twin-trace divergence bisection (`backsplice diff-runs`) | Implemented & tested | Isolates earliest root write (`accum_sum`) on `B=1` vs `B=37` FP32 drift |
+| Out-of-process CPython `3.12..3.14` & free-threaded `3.14t` decoding | Implemented & tested | Real CPython 3.14.3 headers verified (`"xdebugpy"`, `Py_INT_TAG = 3`, owners `3` & `4` filtered); `backsplice-py` declares `#[pymodule(gil_used = false)]` and passes all 11 pytest checks on `3.14.3+freethreaded` |
+| DR0–DR3 `Z2`/`z2` watchpoint multiplexing (`<= 4`), `vCont;bc`, `T05replaylog:begin;`, `qRcmd` | Implemented & tested | Verified via `TranscriptReplayBackend` wire-log audit, 5-operand fanout, 100-graph randomized stress test, and Linux TCP loopback RSP test |
+| Twin-trace divergence bisection (`backsplice diff-runs`) | Implemented & tested | Isolates earliest root write (`accum_sum`) on `B=1` vs `B=37` FP32 drift + 100-case randomized stress test |
 | `fixtures/native-bug-suite/` (5 cross-FFI bugs) | Implemented & tested | 5/5 pass `backsplice audit-suite` and Python pytest checks |
 | Stateless stdio MCP server & `pytest --backsplice-on-fail` | Implemented & tested | Zero stateful `gdb_step`/`next` tools |
 | React 19 Provenance DAG UI (`web/`) | Implemented & tested | Built with Vite + Vitest; loads real CLI-exported DAGs |
-| Live Linux `rr` RSP capture (`LiveRrBackend`) | Compiled, **pending x86 Linux PMU validation** | `#[cfg(target_os = "linux")]` TCP client implemented; returns `PlatformUnsupported` on macOS |
+| Live Linux `rr` RSP capture (`LiveRrBackend`) | Loopback-tested, **pending x86 Linux PMU validation** | `#[cfg(target_os = "linux")]` TCP client tested end-to-end against loopback RSP mock in Linux CI (`qRcmd`, `Z2`/`z2`, `vCont;bc`, `m`, `g`); real PMU capture remains pending x86-64 Linux host |
 | Cross-repo live wheel unwind (`chronicle-impact`, `trammel`) | Local schema-matched tests | Self-contained Arrow C-Data capsule audits in `tests/test_pyo3_arrow.py`; Wave 2 wires live sibling wheels |
 | H100 / A10 GPU validation & LLM agent token-cost study | **Pending Databricks / Linux `rr` validation** | No GPU or comparative agent token-burn numbers are fabricated or projected |
 
@@ -166,7 +166,21 @@ Measured directly via `./target/release/backsplice bench --dir fixtures/native-b
 | `bug04_stride_panic` | `slice` | 6 | 6 | 3,080 | 285.19 |
 | `bug05_batch_float_divergence` | `diff` | 3 | 0 | 2,952 | 208.16 |
 
-> GPU/Triton H100/A10 figures and comparative LLM agent token-burn vs. interactive `gdb`/`pdb` studies are **pending Databricks / live x86 Linux `rr` validation** and are intentionally omitted here.
+> GPU/Triton H100/A10 figures and live LLM agent pass@1 studies are **pending Databricks / live x86 Linux `rr` validation** and are intentionally omitted here.
+
+### Deterministic Offline MCP vs. Scripted `gdb`/`rr` Comparison
+
+Measured via `python3 scripts/eval_agent_efficiency.py --markdown` against the real `backsplice mcp` stdio binary on `fixtures/native-bug-suite/`. Estimated tokens use `ceil(bytes / 4)`. Because `backsplice` returns escaped JSON inside `content[0].text` with full `ExecCoord` hex bytes, `python_locals`, and `edges`, its single-response byte size is larger than a raw `gdb` summary, while collapsing **13–27 sequential interactive turns** into **1 stateless call** (**75.0%–88.5% less cumulative multi-turn context replay** under standard quadratic prefix re-sending $\sum_{t=1}^{K} \text{prefix}_t$).
+
+| Fixture | Mode | MCP Calls | MCP Wire B (est. tok) | Scripted `gdb`/`rr` Cmds | Single-Pass `gdb` B | Multi-Turn Replay B (est. tok) | Replay Reduction | Root |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | :---: |
+| `bug01_silent_nan` | `slice` | 1 | 4538 (1135) | 17 | 2417 | 21633 (5409) | 79.0% | yes |
+| `bug02_pycapsule_uaf` | `slice` | 1 | 4225 (1057) | 15 | 2113 | 16872 (4218) | 75.0% | yes |
+| `bug03_gil_atomic_race` | `slice` | 1 | 3484 (871) | 13 | 2045 | 14055 (3514) | 75.2% | yes |
+| `bug04_stride_panic` | `slice` | 1 | 7571 (1893) | 27 | 3670 | 50693 (12674) | 85.1% | yes |
+| `bug05_batch_float_divergence` | `diff` | 1 | 5333 (1334) | 26 | 3528 | 46494 (11624) | 88.5% | yes |
+
+> This table is a **deterministic offline wire-payload comparison** over recorded fixtures — NOT a live LLM pass@1 benchmark.
 
 ---
 

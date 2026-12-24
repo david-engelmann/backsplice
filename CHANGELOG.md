@@ -5,6 +5,22 @@ All notable changes to `backsplice` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.1] - 2026-12-24
+
+### Fixed
+- `backsplice-rsp` (`LiveRrBackend` on Linux): fixed `qRcmd` `"OK".strip_prefix('O')` termination bug, unified fragmented TCP RSP frame reading via `read_rsp_frame`, and recorded `rx` packets in `read_next_packet`.
+- `scripts/verify_gate.sh`: ensured bare fresh clones build `backsplice` CLI (`cargo build --bin backsplice`), use `uv run --extra dev pytest` when `.venv` is absent, and install `web/node_modules` if missing.
+- `backsplice-py`: marked `publish = false` (distributed via PyPI, not crates.io).
+
+### Added
+- True GIL-free free-threaded CPython `3.14t` module declaration (`#[pymodule(gil_used = false)]`) verified by `test_free_threaded_gil_stays_disabled` (`sys._is_gil_enabled() is False` after import and slicing).
+- 8-wheel multi-Python PyPI release matrix (`3.12`, `3.13`, `3.14`, `3.14t` across `ubuntu-latest` and `macos-latest`) in `.github/workflows/release.yml`.
+- Linux loopback TCP RSP end-to-end test (`inv03_live_rr_backend_tcp_loopback_end_to_end`).
+- Randomized invariant stress suites: `inv03_randomized_multiplexer_stress_100_graphs` and `inv04_randomized_twin_trace_bisection_100_cases`.
+- Extended DWARF v5 expression tests (`inv02_dwarf_v5_extended_dw_op_expressions`: `DW_OP_breg6`, `DW_OP_plus_uconst`, `DW_OP_stack_value`, `DW_OP_piece`, missing-register error).
+- Runnable Rust examples: `crates/backsplice-slice/examples/backward_slice.rs` and `twin_trace_diff.rs`.
+- Deterministic offline MCP vs. scripted interactive `gdb`/`rr` efficiency harness (`scripts/eval_agent_efficiency.py` + `tests/test_eval_harness.py`) and `CITATION.cff`.
+
 ## [0.1.0] - 2026-12-22
 
 ### Added

@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use backsplice in your research or tooling, please cite it using the metadata below."
+title: "backsplice: Stateless Cross-Runtime Dynamic Backward Dataflow Slicer and Twin-Trace Divergence Debugger"
+type: software
+authors:
+  - family-names: Engelmann
+    given-names: David
+version: 0.1.1
+date-released: "2026-12-24"
+license: Apache-2.0
+url: "https://david-engelmann.github.io/backsplice/"
+repository-code: "https://github.com/david-engelmann/backsplice"
+keywords:
+  - debugging
+  - reverse-debugging
+  - rr
+  - dwarf
+  - cpython
+  - free-threaded
+  - pyo3
+  - arrow
+  - mcp
